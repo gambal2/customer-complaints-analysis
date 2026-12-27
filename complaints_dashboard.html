@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consumer Complaints Tracking</title>
+<style>
+/* Shared by complaints_dashboard.py (Dash loads assets/) and the HTML version (build_html.py inlines it) */
+:root {
+  color-scheme: light;
+  --open: #f47230; --closed: #257de0;
+  --ink: #191919; --ink-2: #666666; --grid: #e7e7e7; --axis: #c2c2c2;
+  --surface: #ffffff; --plane: #f9f9f9;
+  --Dash-Fill-Interactive-Strong: #191919;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--plane); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.page { max-width: 1200px; margin: 0 auto; padding: 32px 24px; }
+h1 { font-size: 32px; line-height: 1.2; margin: 0 0 24px; letter-spacing: -0.02em; text-wrap: balance; }
+h2 { font-size: 20px; line-height: 1.3; margin: 0; }
+.note { color: var(--ink-2); font-size: 14px; margin: 4px 0 16px; }
+
+.timeline, .card { background: var(--surface); border: 1px solid var(--grid); border-radius: 8px; padding: 20px 24px; }
+.timeline-head { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.timeline-label { color: var(--ink-2); margin-right: 8px; }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; }
+.presets button { font: inherit; font-size: 14px; min-height: 36px; padding: 0 14px; color: var(--ink); background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; cursor: pointer; }
+.presets button:hover { background: var(--plane); border-color: var(--ink-2); }
+.presets button.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.dash-slider-mark { color: var(--ink-2) !important; }
+
+.kpis { display: grid; grid-template-columns: auto repeat(3, 1fr); gap: 16px; align-items: center; margin: 16px 0; }
+.kpis h2 { padding-right: 16px; }
+.kpi { border-radius: 8px; padding: 14px 20px; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--grid); }
+.kpi-label { font-size: 19px; font-weight: 700; line-height: 1.3; }
+.kpi-value { font-size: 40px; font-weight: 650; line-height: 1.15; letter-spacing: -0.02em; }
+.kpi.open { background: var(--open); border-color: var(--open); color: #191919; }
+.kpi.closed { background: var(--closed); border-color: var(--closed); color: #fff; }
+
+details { border-top: 1px solid var(--grid); margin-top: 12px; padding-top: 12px; }
+summary { cursor: pointer; width: fit-content; }
+.table-wrap { max-height: 360px; overflow: auto; margin-top: 12px; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 6px 12px; border-bottom: 1px solid var(--grid); }
+th { position: sticky; top: 0; background: var(--surface); }
+th:nth-child(-n+2), td:nth-child(-n+2) { text-align: left; }
+
+@media (max-width: 700px) {
+  .page { padding: 20px 12px; }
+  h1 { font-size: 26px; }
+  .timeline, .card { padding: 16px 12px; }
+  .kpis { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .kpis h2 { grid-column: 1 / -1; }
+  .kpi { padding: 10px; }
+  .kpi-label { font-size: 16px; }
+  .kpi-value { font-size: 24px; }
+  th, td { padding: 6px; }
+}
+
+/* Two range inputs share one track */
+.range { position: relative; height: 24px; }
+.range .track, .range .fill { position: absolute; top: 10px; height: 4px; border-radius: 2px; }
+.range .track { left: 0; right: 0; background: var(--grid); }
+.range .fill { background: var(--ink); }
+.range input { position: absolute; inset: 0; width: 100%; height: 24px; margin: 0; background: none; appearance: none; -webkit-appearance: none; pointer-events: none; }
+.range input:focus-visible { outline: none; }
+.range input::-webkit-slider-runnable-track { background: none; }
+.range input::-moz-range-track { background: none; }
+.range input::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 20px; height: 20px; border-radius: 50%; border: 3px solid var(--ink); background: var(--surface); cursor: grab; }
+.range input::-moz-range-thumb { pointer-events: auto; box-sizing: border-box; width: 20px; height: 20px; border-radius: 50%; border: 3px solid var(--ink); background: var(--surface); cursor: grab; }
+.range input:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--ink); outline-offset: 2px; }
+.range input:focus-visible::-moz-range-thumb { outline: 2px solid var(--ink); outline-offset: 2px; }
+.years { position: relative; height: 20px; margin: 4px 10px 0; color: var(--ink-2); font-size: 13px; }
+.years span { position: absolute; transform: translateX(-50%); }
+
+.plot { position: relative; }
+.plot svg { display: block; width: 100%; height: 400px; }
+.plot text { font-size: 12px; fill: var(--ink-2); font-variant-numeric: tabular-nums; }
+.plot text.peak { font-size: 13px; fill: var(--ink); }
+.tip { position: absolute; top: 0; left: 0; pointer-events: none; background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; padding: 8px 12px; font-size: 13px; white-space: nowrap; }
+.tip[hidden] { display: none; }
+.tip div { display: flex; align-items: center; gap: 8px; }
+.tip i { width: 12px; height: 3px; }
+</style>
+</head>
+<body>
+<main class="page">
+  <h1>Consumer Complaints Tracking</h1>
+
+  <section class="timeline" aria-label="Week start filter">
+    <div class="timeline-head">
+      <div><span class="timeline-label">Week start</span><strong id="period" aria-live="polite"></strong></div>
+      <div class="presets" id="presets"></div>
+    </div>
+    <div class="range">
+      <div class="track"></div><div class="fill" id="fill"></div>
+      <input type="range" id="from" min="0" step="1" aria-label="First month">
+      <input type="range" id="to" min="0" step="1" aria-label="Last month">
+    </div>
+    <div class="years" id="years" aria-hidden="true"></div>
+  </section>
+
+  <section class="kpis">
+    <h2>Complaints:</h2>
+    <div class="kpi total"><span class="kpi-label">Total</span><span class="kpi-value" id="kpi-total"></span></div>
+    <div class="kpi open"><span class="kpi-label">Open</span><span class="kpi-value" id="kpi-open"></span></div>
+    <div class="kpi closed"><span class="kpi-label">Closed</span><span class="kpi-value" id="kpi-closed"></span></div>
+  </section>
+
+  <section class="card">
+    <h2>Complaints by week</h2>
+    <p class="note">Weeks start on Monday. Column colors match the Open and Closed totals above.</p>
+    <div class="plot" id="plot">
+      <svg id="chart" tabindex="0" role="img" aria-label="Stacked columns of open and closed complaints by week. Use the left and right arrow keys to read each week."></svg>
+      <div class="tip" id="tip" role="status" hidden></div>
+    </div>
+    <details>
+      <summary>Show the weekly table</summary>
+      <div class="table-wrap"><table>
+        <thead><tr><th scope="col">Year</th><th scope="col">Month</th><th scope="col">Day</th><th scope="col">Open</th><th scope="col">Closed</th><th scope="col">Total</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+    </details>
+  </section>
+
+  <p class="note">Open means the company response is “In progress”; every other response is Closed. The data ends on Monday, Aug 28, 2023, so the last week holds a single day.</p>
+</main>
+
+<script type="application/json" id="data">{"weeks":[["2017-05-01",0,133],["2017-05-08",0,161],["2017-05-15",0,167],["2017-05-22",0,184],["2017-05-29",0,145],["2017-06-05",0,146],["2017-06-12",0,178],["2017-06-19",0,178],["2017-06-26",0,131],["2017-07-03",0,133],["2017-07-10",0,156],["2017-07-17",0,183],["2017-07-24",0,188],["2017-07-31",0,167],["2017-08-07",0,151],["2017-08-14",0,137],["2017-08-21",0,138],["2017-08-28",0,142],["2017-09-04",0,117],["2017-09-11",0,141],["2017-09-18",0,170],["2017-09-25",0,162],["2017-10-02",0,155],["2017-10-09",0,132],["2017-10-16",0,162],["2017-10-23",0,171],["2017-10-30",0,141],["2017-11-06",0,131],["2017-11-13",0,155],["2017-11-20",0,133],["2017-11-27",0,194],["2017-12-04",0,171],["2017-12-11",0,155],["2017-12-18",0,151],["2017-12-25",0,110],["2018-01-01",0,146],["2018-01-08",0,136],["2018-01-15",0,151],["2018-01-22",0,166],["2018-01-29",0,152],["2018-02-05",0,152],["2018-02-12",0,167],["2018-02-19",0,154],["2018-02-26",0,161],["2018-03-05",0,167],["2018-03-12",0,168],["2018-03-19",0,163],["2018-03-26",0,165],["2018-04-02",0,171],["2018-04-09",0,184],["2018-04-16",0,206],["2018-04-23",0,230],["2018-04-30",0,215],["2018-05-07",0,171],["2018-05-14",0,175],["2018-05-21",0,192],["2018-05-28",0,161],["2018-06-04",0,147],["2018-06-11",0,158],["2018-06-18",0,144],["2018-06-25",0,139],["2018-07-02",0,134],["2018-07-09",0,163],["2018-07-16",0,156],["2018-07-23",0,153],["2018-07-30",0,137],["2018-08-06",0,150],["2018-08-13",0,151],["2018-08-20",0,133],["2018-08-27",0,150],["2018-09-03",0,150],["2018-09-10",0,111],["2018-09-17",0,192],["2018-09-24",0,175],["2018-10-01",0,181],["2018-10-08",0,145],["2018-10-15",0,128],["2018-10-22",0,174],["2018-10-29",0,134],["2018-11-05",0,147],["2018-11-12",0,91],["2018-11-19",0,96],["2018-11-26",0,105],["2018-12-03",0,76],["2018-12-10",0,101],["2018-12-17",0,105],["2018-12-24",0,95],["2018-12-31",0,76],["2019-01-07",0,110],["2019-01-14",0,79],["2019-01-21",0,103],["2019-01-28",0,102],["2019-02-04",0,71],["2019-02-11",0,66],["2019-02-18",0,79],["2019-02-25",0,68],["2019-03-04",0,96],["2019-03-11",0,107],["2019-03-18",0,116],["2019-03-25",0,134],["2019-04-01",0,159],["2019-04-08",0,142],["2019-04-15",0,157],["2019-04-22",0,156],["2019-04-29",0,161],["2019-05-06",0,137],["2019-05-13",0,125],["2019-05-20",0,131],["2019-05-27",0,194],["2019-06-03",0,143],["2019-06-10",0,169],["2019-06-17",0,140],["2019-06-24",0,132],["2019-07-01",0,137],["2019-07-08",0,173],["2019-07-15",0,164],["2019-07-22",0,123],["2019-07-29",0,164],["2019-08-05",0,159],["2019-08-12",0,168],["2019-08-19",0,148],["2019-08-26",0,164],["2019-09-02",0,162],["2019-09-09",0,159],["2019-09-16",0,138],["2019-09-23",0,181],["2019-09-30",0,147],["2019-10-07",0,137],["2019-10-14",0,142],["2019-10-21",0,158],["2019-10-28",0,154],["2019-11-04",0,157],["2019-11-11",0,131],["2019-11-18",0,146],["2019-11-25",0,101],["2019-12-02",0,150],["2019-12-09",0,142],["2019-12-16",0,154],["2019-12-23",0,110],["2019-12-30",0,132],["2020-01-06",0,155],["2020-01-13",0,154],["2020-01-20",0,137],["2020-01-27",0,157],["2020-02-03",0,140],["2020-02-10",0,148],["2020-02-17",0,146],["2020-02-24",0,159],["2020-03-02",0,153],["2020-03-09",0,147],["2020-03-16",0,138],["2020-03-23",0,124],["2020-03-30",0,151],["2020-04-06",0,162],["2020-04-13",0,197],["2020-04-20",0,185],["2020-04-27",0,181],["2020-05-04",0,166],["2020-05-11",0,141],["2020-05-18",0,153],["2020-05-25",0,140],["2020-06-01",0,181],["2020-06-08",0,173],["2020-06-15",0,137],["2020-06-22",0,170],["2020-06-29",0,167],["2020-07-06",0,149],["2020-07-13",0,174],["2020-07-20",0,137],["2020-07-27",0,133],["2020-08-03",0,143],["2020-08-10",0,173],["2020-08-17",0,185],["2020-08-24",0,193],["2020-08-31",0,177],["2020-09-07",0,163],["2020-09-14",0,203],["2020-09-21",0,187],["2020-09-28",0,200],["2020-10-05",0,198],["2020-10-12",0,192],["2020-10-19",0,220],["2020-10-26",0,188],["2020-11-02",0,184],["2020-11-09",0,179],["2020-11-16",0,245],["2020-11-23",0,183],["2020-11-30",0,192],["2020-12-07",0,260],["2020-12-14",0,195],["2020-12-21",0,175],["2020-12-28",0,209],["2021-01-04",0,237],["2021-01-11",0,199],["2021-01-18",0,195],["2021-01-25",0,254],["2021-02-01",0,249],["2021-02-08",0,250],["2021-02-15",0,219],["2021-02-22",0,246],["2021-03-01",0,265],["2021-03-08",0,259],["2021-03-15",0,216],["2021-03-22",0,233],["2021-03-29",0,249],["2021-04-05",0,198],["2021-04-12",0,224],["2021-04-19",0,227],["2021-04-26",0,209],["2021-05-03",0,188],["2021-05-10",0,217],["2021-05-17",0,225],["2021-05-24",0,184],["2021-05-31",0,181],["2021-06-07",0,190],["2021-06-14",0,193],["2021-06-21",0,245],["2021-06-28",0,199],["2021-07-05",0,187],["2021-07-12",0,244],["2021-07-19",0,234],["2021-07-26",0,201],["2021-08-02",0,244],["2021-08-09",0,211],["2021-08-16",0,174],["2021-08-23",0,212],["2021-08-30",0,197],["2021-09-06",0,148],["2021-09-13",0,236],["2021-09-20",0,191],["2021-09-27",0,197],["2021-10-04",0,200],["2021-10-11",0,197],["2021-10-18",0,223],["2021-10-25",0,202],["2021-11-01",0,223],["2021-11-08",0,208],["2021-11-15",0,231],["2021-11-22",0,159],["2021-11-29",0,233],["2021-12-06",0,201],["2021-12-13",0,239],["2021-12-20",0,196],["2021-12-27",0,196],["2022-01-03",0,221],["2022-01-10",0,240],["2022-01-17",0,216],["2022-01-24",0,224],["2022-01-31",0,272],["2022-02-07",0,255],["2022-02-14",0,233],["2022-02-21",0,196],["2022-02-28",0,232],["2022-03-07",0,231],["2022-03-14",0,247],["2022-03-21",0,288],["2022-03-28",0,236],["2022-04-04",0,253],["2022-04-11",0,238],["2022-04-18",0,264],["2022-04-25",0,257],["2022-05-02",0,252],["2022-05-09",0,138],["2022-05-16",0,277],["2022-05-23",0,229],["2022-05-30",0,214],["2022-06-06",0,196],["2022-06-13",0,252],["2022-06-20",0,212],["2022-06-27",0,170],["2022-07-04",0,227],["2022-07-11",0,241],["2022-07-18",0,250],["2022-07-25",0,266],["2022-08-01",0,286],["2022-08-08",0,298],["2022-08-15",0,281],["2022-08-22",0,265],["2022-08-29",0,293],["2022-09-05",0,248],["2022-09-12",0,275],["2022-09-19",0,295],["2022-09-26",0,265],["2022-10-03",0,272],["2022-10-10",0,251],["2022-10-17",0,251],["2022-10-24",0,285],["2022-10-31",0,262],["2022-11-07",0,264],["2022-11-14",0,278],["2022-11-21",0,243],["2022-11-28",0,298],["2022-12-05",0,272],["2022-12-12",0,259],["2022-12-19",0,226],["2022-12-26",0,227],["2023-01-02",0,241],["2023-01-09",0,292],["2023-01-16",0,262],["2023-01-23",0,293],["2023-01-30",0,271],["2023-02-06",0,241],["2023-02-13",0,316],["2023-02-20",0,264],["2023-02-27",0,246],["2023-03-06",0,272],["2023-03-13",0,269],["2023-03-20",0,272],["2023-03-27",0,282],["2023-04-03",0,232],["2023-04-10",0,239],["2023-04-17",0,242],["2023-04-24",0,300],["2023-05-01",0,297],["2023-05-08",0,243],["2023-05-15",0,269],["2023-05-22",0,211],["2023-05-29",0,195],["2023-06-05",0,220],["2023-06-12",0,230],["2023-06-19",0,236],["2023-06-26",30,224],["2023-07-03",64,166],["2023-07-10",307,407],["2023-07-17",216,161],["2023-07-24",201,119],["2023-07-31",276,90],["2023-08-07",293,43],["2023-08-14",95,22],["2023-08-21",11,3],["2023-08-28",1,0]],"presets":[["All dates",[0,75]],["Last 12 months",[64,75]],["2023",[68,75]],["July 2023",[74,74]]]}</script>
+<script>
+const DATA = JSON.parse(document.getElementById("data").textContent);
+const $ = id => document.getElementById(id);
+const NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const fmt = n => n.toLocaleString("en-US");
+
+// Months count from year 0, so a range of months is a range of whole numbers
+const WEEKS = DATA.weeks.map(([date, open, closed]) => {
+  const [y, m, d] = date.split("-").map(Number);
+  return {y, m: m - 1, d, open, closed, total: open + closed, month: y * 12 + m - 1};
+});
+const FIRST = WEEKS[0].month, LAST = WEEKS.at(-1).month - FIRST;
+const monthName = i => `${NAMES[(FIRST + i) % 12]} ${Math.floor((FIRST + i) / 12)}`;
+let range = [0, LAST], shown = WEEKS, active = -1, layout = null;
+
+// ---------------------------------------------------------------- timeline
+for (const id of ["from", "to"]) {
+  $(id).max = LAST;
+  $(id).addEventListener("input", () => {
+    let a = +$("from").value, b = +$("to").value;
+    if (a > b) id === "from" ? a = b : b = a;
+    setRange([a, b]);
+  });
+}
+const buttons = DATA.presets.map(([name, value]) => {
+  const b = document.createElement("button");
+  b.type = "button"; b.textContent = name;
+  b.onclick = () => setRange(value);
+  $("presets").append(b);
+  return [b, value];
+});
+for (let i = 0; i <= LAST; i++) if ((FIRST + i) % 12 === 0) {
+  const s = document.createElement("span");
+  s.textContent = (FIRST + i) / 12;
+  s.style.left = i / LAST * 100 + "%";
+  $("years").append(s);
+}
+
+function setRange(next) {
+  range = next;
+  const [a, b] = range;
+  $("from").value = a; $("to").value = b;
+  $("from").setAttribute("aria-valuetext", monthName(a));
+  $("to").setAttribute("aria-valuetext", monthName(b));
+  $("from").style.zIndex = a > LAST / 2 ? 1 : 0;  // keep both handles reachable when they meet
+  const at = i => `calc(10px + (100% - 20px) * ${i / LAST})`;
+  $("fill").style.left = at(a);
+  $("fill").style.width = `calc((100% - 20px) * ${(b - a) / LAST})`;
+  $("period").textContent = a === b ? monthName(a) : `${monthName(a)} – ${monthName(b)}`;
+  for (const [button, v] of buttons) {
+    const on = v[0] === a && v[1] === b;
+    button.classList.toggle("on", on);
+    button.setAttribute("aria-pressed", on);
+  }
+  shown = WEEKS.filter(w => w.month - FIRST >= a && w.month - FIRST <= b);
+  for (const key of ["total", "open", "closed"]) $("kpi-" + key).textContent = fmt(shown.reduce((n, w) => n + w[key], 0));
+  $("rows").replaceChildren(...shown.map(w => {
+    const tr = document.createElement("tr");
+    for (const v of [w.y, NAMES[w.m], w.d, fmt(w.open), fmt(w.closed), fmt(w.total)]) tr.insertCell().textContent = v;
+    return tr;
+  }));
+  hide();
+  draw();
+}
+
+// ---------------------------------------------------------------- chart
+function el(name, attrs, text) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", name);
+  for (const k in attrs) node.setAttribute(k, attrs[k]);
+  if (text !== undefined) node.textContent = text;
+  $("chart").append(node);
+  return node;
+}
+
+function xLabels(band) {
+  if (shown.length <= 10) {
+    const every = Math.ceil(52 / band);
+    return shown.flatMap((w, i) => i % every ? [] : [[i, `${NAMES[w.m]} ${w.d}`]]);
+  }
+  const step = [1, 3, 6, 12].find(s => s * 4.35 * band >= 64) || 24;
+  const labels = [];
+  shown.forEach((w, i) => {
+    const newMonth = i > 0 && shown[i - 1].month !== w.month;
+    if (newMonth && w.month % step === 0) labels.push([i, step >= 12 ? `${w.y}` : `${NAMES[w.m]} ${w.y}`]);
+  });
+  return labels;
+}
+
+function draw() {
+  const svg = $("chart"), W = svg.clientWidth, H = 400;
+  if (!W) return;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.replaceChildren();
+  const left = 44, right = W - 8, top = 24, base = H - 32;
+  const peak = shown.reduce((a, b) => b.total > a.total ? b : a);
+  const raw = peak.total * 1.05 / 5, power = 10 ** Math.floor(Math.log10(raw));
+  const step = Math.max(1, [1, 2, 5, 10].find(k => k * power >= raw) * power);
+  const max = Math.ceil(peak.total * 1.05 / step) * step;
+  const y = v => base - v / max * (base - top);
+  const band = (right - left) / shown.length, width = Math.min(24, band * 0.8);
+  const x = i => left + band * (i + 0.5);
+  layout = {left, right, top, base, band, x, y};
+
+  layout.cursor = el("rect", {y: top, height: base - top, width: Math.max(band, 3), fill: "#f3f3f3", visibility: "hidden"});
+  for (let v = 0; v <= max; v += step) {
+    el("line", {x1: left, x2: right, y1: y(v), y2: y(v), stroke: v ? "var(--grid)" : "var(--axis)"});
+    el("text", {x: left - 8, y: y(v) + 4, "text-anchor": "end"}, fmt(v));
+  }
+  const gap = width >= 6 ? 2 : 0, radius = width >= 10 ? 4 : 0;
+  shown.forEach((w, i) => {
+    let bottom = 0;
+    // Open is drawn first, so it sits on the baseline
+    for (const key of ["open", "closed"]) {
+      if (!w[key]) continue;
+      const isTop = key === "closed" || !w.closed;
+      const y0 = y(bottom) - (bottom ? gap : 0), y1 = Math.min(y(bottom + w[key]), y0 - 0.5);
+      const r = isTop ? Math.min(radius, y0 - y1) : 0, x0 = x(i) - width / 2, x1 = x0 + width;
+      el("path", {fill: `var(--${key})`,
+        d: `M${x0} ${y0}V${y1 + r}q0 ${-r} ${r} ${-r}H${x1 - r}q${r} 0 ${r} ${r}V${y0}Z`});
+      bottom += w[key];
+    }
+  });
+  el("text", {x: Math.min(Math.max(x(shown.indexOf(peak)), left + 12), right - 12), y: y(peak.total) - 7,
+    "text-anchor": "middle", class: "peak"}, fmt(peak.total));
+  for (const [i, label] of xLabels(band)) {
+    if (x(i) > right - 20 && shown.length > 10) continue;
+    el("text", {x: x(i), y: base + 20, "text-anchor": "middle"}, label);
+  }
+}
+
+// ---------------------------------------------------------------- tooltip
+function show(i) {
+  if (!layout) return;
+  active = Math.max(0, Math.min(shown.length - 1, i));
+  const w = shown[active], tip = $("tip"), {x, y, band, top, cursor} = layout;
+  cursor.setAttribute("x", x(active) - Math.max(band, 3) / 2);
+  cursor.setAttribute("visibility", "visible");
+  const head = document.createElement("div");
+  head.textContent = `Week of ${NAMES[w.m]} ${w.d}, ${w.y}`;
+  tip.replaceChildren(head, ...[["Closed", w.closed, "var(--closed)"], ["Open", w.open, "var(--open)"], ["Total", w.total, "transparent"]].map(([name, value, color]) => {
+    const row = document.createElement("div"), key = document.createElement("i"), number = document.createElement("strong");
+    key.style.background = color;
+    number.textContent = fmt(value);
+    row.append(key, number, name);
+    return row;
+  }));
+  tip.hidden = false;
+  const space = $("plot").clientWidth, side = x(active) + 16 + tip.offsetWidth > space;
+  tip.style.left = Math.max(0, side ? x(active) - 16 - tip.offsetWidth : x(active) + 16) + "px";
+  tip.style.top = Math.min(Math.max(y(w.total) - 20, top), 260) + "px";
+}
+function hide() {
+  active = -1;
+  $("tip").hidden = true;
+  if (layout) layout.cursor.setAttribute("visibility", "hidden");
+}
+$("chart").addEventListener("pointermove", e => {
+  const px = e.clientX - $("chart").getBoundingClientRect().left;
+  px < layout.left || px > layout.right ? hide() : show(Math.floor((px - layout.left) / layout.band));
+});
+$("chart").addEventListener("pointerleave", hide);
+$("chart").addEventListener("blur", hide);
+$("chart").addEventListener("keydown", e => {
+  if (e.key === "Escape") return hide();
+  const move = {ArrowLeft: -1, ArrowRight: 1}[e.key];
+  if (!move) return;
+  e.preventDefault();
+  show(active < 0 ? (move > 0 ? 0 : shown.length - 1) : active + move);
+});
+new ResizeObserver(() => { hide(); draw(); }).observe($("plot"));
+
+setRange([0, LAST]);
+</script>
+</body>
+</html>
