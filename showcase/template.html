@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Customer Complaints Analysis | Alexis Gamboa</title>
+<meta name="description" content="A Python project that tracks open and closed consumer complaints and charts their weekly trend, from 62,516 complaints received between 2017 and 2023.">
+<meta name="theme-color" content="#030506">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%2310191d'/%3E%3Crect x='7' y='11' width='26' height='18' rx='3' fill='%23dcc48d'/%3E%3Cpath d='M8 13l12 9 12-9' fill='none' stroke='%2310191d' stroke-width='2.500'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Caveat:wght@600&family=JetBrains+Mono:wght@400;600&family=Manrope:wght@400;600;700&display=swap">
+<style>{{css}}</style><script>document.documentElement.classList.add("js")</script></head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav"><div class="wrap"><a class="brand" href="#top"><img src="{{photo}}" alt="" width="44" height="44"><span>Alexis <b>Gamboa</b></span></a>
+<nav aria-label="Page sections"><ul>{{nav}}</ul><details class="menu"><summary>Menu</summary><ul>{{nav}}</ul></details></nav></div><div class="prog" id="prog"></div></header>
+<main id="main">
+
+<section class="hero" id="top"><div class="aura" aria-hidden="true"><i></i><i></i><i></i></div><div class="wrap hero-grid">
+<div><img class="badge" src="{{logo}}" width="277" height="277" alt="Customer Complaints Guided Project logo">
+<h1>Customer <span class="flow">Complaints</span> Analysis</h1>
+<p class="lead">Six years of consumer complaints about one bank, turned into a report that tracks open and closed cases week by week.</p>
+<ul class="tags" aria-label="Tools used"><li><img src="{{python}}" alt="">Python</li><li><svg viewBox="250 50 725 1100" aria-hidden="true"><path fill="#fff" d="M250 325h125v825h-125zM450 100h125v250h-125zM450 625h125v250h-125zM650 300h125v250h-125zM650 825h125v250h-125zM850 50h125v825h-125z"/><path fill="#fac02e" d="M450 425h125v125h-125z"/><path fill="#ff4181" d="M650 625h125v125h-125z"/></svg>pandas</li><li><svg viewBox="0 0 24 24" fill="none" stroke="#8fc4bd" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-5 4 3 5-7" stroke="#dcc48d"/></svg>matplotlib</li><li><svg viewBox="0 0 24 24" fill="#c5b2f2" aria-hidden="true"><rect x="3" y="12" width="4" height="9" rx="1"/><rect x="10" y="4" width="4" height="17" rx="1"/><rect x="17" y="8" width="4" height="13" rx="1"/></svg>Plotly Dash</li></ul>
+<div class="cta main"><a class="btn pri" href="#objective-1">See how I solved it</a><a class="btn sec" href="Consumer_Complaints_Tracking.ipynb" download>Download notebook {{down}}</a><a class="btn sec" href="{{dataset_url}}">Download dataset {{down}}</a></div></div>
+<div class="scene"><i id="heat" aria-hidden="true"></i><canvas id="sky" role="img" aria-label="Animation of 331 weeks of complaints. Letters fall from a moving envelope and build one column per week. Closed complaints are teal and open ones are gold. Weekly volume peaks at 714 in July 2023, and open complaints appear only in the last ten weeks."></canvas>
+<div class="clock"><button class="round" id="pp" type="button"></button><output id="when" for="week"></output><input type="range" id="week" min="0" max="330" step="1" aria-label="Week"></div>
+<ul class="tally"><li><b id="t0"></b>Received so far</li><li><b id="t1"></b><i class="sw c"></i>Closed</li><li><b id="t2"></b><i class="sw o"></i>Open</li></ul>
+<p class="note">Each column is one real week. Each letter stands for about 45 complaints, colored by its status when the data ends.</p></div>
+</div></section>
+
+{{post}}
+<section class="data" id="dataset"><div class="wrap"><div class="rv"><h2>About the dataset</h2>
+<p class="lede"><b>Financial Consumer Complaints.</b> Consumer complaints on financial products &amp; services for Bank of America from 2017 to 2023, including the dates the complaint was submitted to the CFPB and then sent to the company, the product and issue mentioned in the complaint, and the company’s response.</p></div>
+<div class="stage window preview rv"><header><span>Consumer_Complaints.xlsx</span><span>First 10 rows</span></header>
+<div class="sheet" tabindex="0" role="region" aria-label="Dataset preview, scrolls sideways">{{preview}}</div></div></div></section>
+
+<section class="brief" id="brief"><div class="wrap"><h2 class="rv">The project brief</h2><div style="margin-top:clamp(28px,4vw,52px)">
+<div class="srow rv"><div class="sh"><span class="ic" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="29" cy="29" r="17" fill="none" stroke="#0a1115" stroke-width="5"/><path d="M42 42l15 15" stroke="#0a1115" stroke-width="9" stroke-linecap="round"/></svg></span><h3><small>The</small> Situation</h3></div><div class="sb"><p>You’ve just been hired as a <b>Business Intelligence (BI) Developer</b> for the Compliance department at Bank of America.</p></div></div>
+<div class="srow rv"><div class="sh"><span class="ic" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M14 52l4-15L43 9l11 10-25 28z" fill="#0a1115"/><path d="M46 5.500l3-3c1.500-1.500 3.500-1.500 5 0l6 5.500c1.500 1.500 1.500 3.500 0 5l-3 3z" fill="#0a1115"/><path d="M18.500 47.500l2-7 5 4.500z" fill="#8fc4bd"/></svg></span><h3><small>The</small> Assignment</h3></div><div class="sb"><p>Your team receives consumer complaints from the Consumer Financial Protection Bureau (CFPB) and is expected to handle them appropriately and swiftly.</p><p><b>You’ve been asked to create a report to track open and closed complaints for a specific period and visualize the weekly trend to avoid overdue complaints.</b></p></div></div>
+<div class="srow rv"><div class="sh"><span class="ic" aria-hidden="true"><svg viewBox="0 0 64 64"><path class="ck" pathLength="1" d="M15 33l13 14L57 12" fill="none" stroke="#0a1115" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg></span><h3><small>The</small> Objectives</h3></div><div class="sb"><ol class="goals"><li><a href="#objective-1"><span>1</span>Create calculated columns</a></li><li><a href="#objective-2"><span>2</span>Calculate top-level KPIs</a></li><li><a href="#objective-3"><span>3</span>Visualize the weekly trend</a></li></ol></div></div>
+</div></div></section>
+
+<section class="o1" id="objective-1"><div class="wrap"><div class="rv"><p class="goal">Objective 1: Create calculated columns</p><h2>Every date snaps back to its Monday</h2>
+<p class="lede">A weekly report needs one label per week. Pick a day to see the Monday it belongs to, and the columns I built from it.</p></div>
+<div class="stage"><div class="cal-grid"><div><div class="cal" id="cal" role="group" aria-label="Complaints received each day, June 26 to August 6, 2023. Use the arrow keys to move between days."></div>
+<div class="playline"><button class="round" id="calpp" type="button"></button><span>Small numbers are the complaints received that day</span></div></div>
+<dl class="res" id="res"><div><dt>Date received</dt><dd id="r-date"></dd></div><div class="wk"><dt>Week start</dt><dd id="r-week"></dd></div><div class="three"><div><dt>Year</dt><dd id="r-y"></dd></div><div><dt>Month</dt><dd id="r-m"></dd></div><div><dt>Day</dt><dd id="r-d"></dd></div></div><div><dt>Status that day</dt><dd id="r-s" style="margin:0"></dd></div></dl></div></div>
+<div class="tasks">{{tasks1}}</div></div></section>
+
+{{post}}
+<section class="o2" id="objective-2"><div class="wrap"><div class="rv"><p class="goal">Objective 2: Calculate top-level KPIs</p><h2>Only 2.4% of complaints are still open</h2>
+<p class="lede">Five company responses become two statuses. Switch the period and the open share climbs, because every open complaint is recent.</p></div>
+<div class="stage"><div class="bar-top"><div class="chips" id="periods" role="group" aria-label="Period"></div><p class="read" id="share" aria-live="polite"></p></div>
+<svg class="chart ribbon" id="ribbon" height="360" role="img" aria-label="Flow of company responses into the Open and Closed statuses"></svg>
+<div class="kpis"><p>Complaints:</p><div class="kpi"><span>Total</span><b id="k0"></b></div><div class="kpi o"><span>Open</span><b id="k1"></b></div><div class="kpi c"><span>Closed</span><b id="k2"></b></div></div></div>
+<div class="tasks">{{tasks2}}</div></div></section>
+
+<section class="o3" id="objective-3"><div class="wrap"><div class="rv"><p class="goal">Objective 3: Visualize the weekly trend</p><h2>One July week brought 714 complaints</h2>
+<p class="lede">Open complaints sit on the baseline, so their size is easy to compare from week to week. Drag the timeline to change the period.</p></div>
+<div class="stage"><div class="bar-top"><p class="read"><b id="span"></b></p><p class="legend"><span><i class="sw o"></i>Open</span><span><i class="sw c"></i>Closed</span></p></div>
+<div class="range"><div class="track"></div><div class="fill" id="fill"></div><input type="range" id="from" min="0" step="1" aria-label="First month"><input type="range" id="to" min="0" step="1" aria-label="Last month"></div><div class="years" id="years" aria-hidden="true"></div>
+<svg class="chart" id="trend" height="370" tabindex="0" role="img" aria-label="Stacked columns of open and closed complaints by week. Use the left and right arrow keys to read each week."></svg>
+<p class="read" id="weekread" aria-live="polite"></p></div>
+<ul class="facts3 rv">{{findings}}</ul>
+<div class="tasks">{{tasks3}}</div></div></section>
+
+<section class="dash" id="dashboard"><div class="wrap"><div class="rv"><h2>The finished report, live</h2><p class="lede">This is the real dashboard, not a picture of it. Move the timeline and the KPIs, chart and table update together. I built it as a standalone HTML file and as a Python (Dash) app with the same numbers.</p>
+<div class="cta"><a class="btn pri" href="complaints_dashboard.html">Open the dashboard</a><a class="btn sec" href="complaints_dashboard.py" download>Python version {{down}}</a></div></div>
+<div class="stage window"><header><span>complaints_dashboard.html</span></header><iframe src="complaints_dashboard.html" title="Consumer Complaints Tracking dashboard" loading="lazy"></iframe></div></div></section>
+
+<section class="answer" id="answer"><div class="wrap"><p class="goal rv" style="margin-inline:auto">Final project question</p><h2 class="rv">What is the total number of complaints if you filter the “Week start” column to dates in July 2023?</h2>
+<p class="big go"><span class="flow">2,007</span><svg viewBox="0 0 600 220" preserveAspectRatio="none" fill="none" stroke="#dcc48d" stroke-width="3.500" stroke-linecap="round" aria-hidden="true"><path pathLength="1" d="M330 12C120 0 10 50 12 114c3 70 150 96 310 92 170-4 268-46 264-104C582 40 440 8 250 20"/></svg></p>
+<p class="lede">Filtering on “Date received” would give 1,743. Week start leaves out July 1 and 2, which belong to the week of June 26, and brings in August 1 to 6, which belong to the week of July 31.</p>
+<div class="stage go" style="margin-top:44px"><h3>Five Mondays add up to the answer</h3><div class="sumup">{{sumup}}</div></div>
+<div class="how rv">{{answer}}</div></div></section>
+</main>
+<footer><div class="wrap"><span class="brand"><img src="{{photo}}" width="88" height="88" alt=""><span>Alexis <b>Gamboa</b></span></span><span>Data Analytics · Data Modelling · Business Intelligence</span><div class="cta"><a class="btn sec" href="https://www.linkedin.com/in/alexis-674303158/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.3 8.9h3.700V21H3.3zM5.150 3a2.150 2.150 0 1 1 0 4.3 2.150 2.150 0 0 1 0-4.3zM9.3 8.9h3.5v1.650h.05c.5-.92 1.700-1.9 3.480-1.9 3.720 0 4.4 2.450 4.4 5.630V21h-3.670v-5.950c0-1.420-.03-3.250-1.980-3.250-1.980 0-2.280 1.550-2.280 3.150V21H9.3z"/></svg>LinkedIn<span class="sr">(opens in a new tab)</span></a></div></div></footer>
+<script type="application/json" id="data">{{data}}</script><script>{{js}}</script>
+</body></html>
